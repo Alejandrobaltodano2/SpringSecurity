@@ -10,7 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 @SpringBootApplication
 @EnableWebSecurity(debug = true)
-public class SpringSecurityApplication implements CommandLineRunner  {
+public class SpringSecurityApplication   {
 
     @Autowired
     PasswordEncoder passwordEncoder;
@@ -18,8 +18,5 @@ public class SpringSecurityApplication implements CommandLineRunner  {
 		SpringApplication.run(SpringSecurityApplication.class, args);
 	}
 
-    @Override
-    public void run(String... args) throws Exception {
-        System.out.printf(passwordEncoder.encode("to_be_encoded"));
-    }
+
 }

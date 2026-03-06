@@ -1,4 +1,4 @@
-package com.springsecurity.Secutiry;
+package com.springsecurity.services;
 
 import com.springsecurity.Repository.CustomerRepository;
 import lombok.AllArgsConstructor;
@@ -8,27 +8,21 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
-@AllArgsConstructor
 @Service
-@Transactional
+@AllArgsConstructor
+public class JwtUserDetailService implements UserDetailsService {
 
-public class CustomerUserDetails { // implements UserDetailsService {
-
-    /*
     private final CustomerRepository customerRepository;
 
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        return this.customerRepository.findByEmail(username).map(
-                customerEntity -> {
-                 var autorities = List.of(new SimpleGrantedAuthority(customerEntity.getRole()));
-                 return new User(customerEntity.getEmail(),customerEntity.getPassword(),autorities);
-                }
-        ).orElseThrow(() -> new UsernameNotFoundException("User not found"));
-    }*/
+        return customerRepository.findByEmail(username).map(customer -> {
+            final var autorities  =  customer.getRoles().stream()
+                    .map(role-> new SimpleGrantedAuthority(role.getName())).toList();
+            return new User(customer.getEmail(),customer.getPassword(),autorities);
+        }).orElseThrow(()-> new UsernameNotFoundException("User not exists"));
+
+    }
 }

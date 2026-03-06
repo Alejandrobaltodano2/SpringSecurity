@@ -4,11 +4,14 @@ package com.springsecurity.Secutiry;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -34,52 +37,26 @@ public class SecurityConfig {
 
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http.addFilterBefore(new ApiKeyFilter(),BasicAuthenticationFilter.class);
+    SecurityFilterChain filterChain(HttpSecurity http, JWTValidationFilter jwtValidationFilter) throws Exception {
+        http.sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         var requestHander = new CsrfTokenRequestAttributeHandler();
         requestHander.setCsrfRequestAttributeName("_csrf");
         http.authorizeHttpRequests(auth ->
-                        //auth.requestMatchers("/loans", "/balance", "/accounts", "/cards")
                           auth
-                                  //.requestMatchers("/loans").hasAuthority("VIEW_LOANS")
-                                  //.requestMatchers("/balance").hasAuthority("VIEW_BALANCE")
-                                  //.requestMatchers("/cards").hasAuthority("VIEW_CARDS")
-                                  //.requestMatchers("/accounts").hasAnyAuthority("VIEW_ACCOUNT","VIEW_CARDS")
                                   .requestMatchers("/loans","/balance").hasRole("USER")
                                   .requestMatchers("/accounts","/cards").hasRole("ADMIN")
                                 .anyRequest().permitAll())
                 .formLogin(Customizer.withDefaults())
                 .httpBasic(Customizer.withDefaults());
+                http.addFilterAfter(jwtValidationFilter,BasicAuthenticationFilter.class);
         http.cors(cors -> corsConfigurationSource());
         http.csrf(csrf -> csrf.csrfTokenRequestHandler(requestHander)
-                .ignoringRequestMatchers("/welcome","/about_us")
+                .ignoringRequestMatchers("/welcome","/about_us","/authenticate")
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 ).addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class);
         return http.build();
     }
 
-    /*
-    @Bean
-    InMemoryUserDetailsManager inMemoryUserDetailsManager() {
-
-        var admin = User.withUsername("janobaf2").password("12345")
-                .authorities("ADMIN").build();
-
-        var user = User.withUsername("janobaf").password("12345")
-                .authorities("USER").build();
-
-        return new InMemoryUserDetailsManager(admin, user);
-    }
-
-    */
-
-
-    /*
-    @Bean
-    UserDetailsService userDetailsService(DataSource dataSource){
-        return new JdbcUserDetailsManager(dataSource);
-    }
-    */
 
     @Bean
     PasswordEncoder passwordEncoder()
@@ -98,6 +75,11 @@ public class SecurityConfig {
         var source  = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**",config);
         return  source;
+    }
+
+    @Bean
+    AuthenticationManager authenticationManager(AuthenticationConfiguration configuration){
+        return configuration.getAuthenticationManager();
     }
 
 }
